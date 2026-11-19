@@ -4,7 +4,7 @@
 	-- StarterPlayer > StarterPlayerScripts
 	--
 	-- ACCESS KEY:
-	-- Carson19235 / Mzino
+	-- Mzino
 	--
 	-- RIGHT SHIFT:
 	-- Show / Hide dashboard
@@ -119,7 +119,7 @@
 			["821"] = true,
 			["Dog"] = true,
 			["Warhawk"] = true,
-			["Carson19235"] = true,
+			["19235"] = true,
 			["AXZDADS1923"] = true,
 			["SDAWRS8123"] = true,
 			["pussy"] = true,
@@ -277,7 +277,7 @@
 		["Warhawk"] = 8982962020,
 		["ndsuifhbviuohswbiuoh"] = 1517326987,
 		["18200"] = 1709678602,
-		["Carson19235"] = 9185723837,
+		["19235"] = 9119281983,
 		["AXZDADS1923"] = 8336401677,
 		["SDAWRS8123"] = 10910089999,
 		["pussy"] = 11135058989,
