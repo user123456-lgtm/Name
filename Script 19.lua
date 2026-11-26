@@ -288,8 +288,8 @@
 		["123456"] = 10419666492,
 		["parrsky"] = 7672217129,
 		["mordecaii13"] = 5288323564,
-["LowskiTNB122"] = 2226040314,
-	["KW21745AN"] = 437097363,
+		["KW21745AN"] = 437097363,
+		["LowskiTNB122"] = 2226040314,
 	}
 
 	--============================================================
@@ -5486,7 +5486,9 @@ end
 					watchedTarget = nil
 					waitingForRespawn = false
 				else
-					if watchedTarget and (not watchedTarget.Parent or not isAllowedNitty(watchedTarget)) then
+					-- Wait until the NPC model is completely removed from Workspace.
+					-- A dead/invalid Humanoid alone does not count as a full despawn.
+					if watchedTarget and not watchedTarget:IsDescendantOf(workspace) then
 						watchedTarget = nil
 						waitingForRespawn = true
 						teleportToCoordinates(Vector3.new(1166, 3, 332), "Nitty despawn")
