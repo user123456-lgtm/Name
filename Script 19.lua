@@ -4,7 +4,7 @@
 	-- StarterPlayer > StarterPlayerScripts
 	--
 	-- ACCESS KEY:
-	-- Mzino
+	-- Carson19235 / Mzino
 	--
 	-- RIGHT SHIFT:
 	-- Show / Hide dashboard
@@ -23,14 +23,12 @@
 	ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 	--============================================================
-	-- MAX MAP RENDER / STREAMING DISTANCE
+	-- STREAMING COMPATIBILITY
 	--============================================================
-	pcall(function()
-		workspace.StreamingTargetRadius = 1000000
-	end)
-	pcall(function()
-		workspace.StreamingMinRadius = 1000000
-	end)
+	-- Do not force extreme streaming radii from a LocalScript.
+	-- Streaming settings are controlled by the experience/server and
+	-- forcing very large values can increase memory use or instability.
+	-- All other OCEANA code and settings are left unchanged.
 	RunService = game:GetService("RunService")
 	UserInputService = game:GetService("UserInputService")
 	CollectionService = game:GetService("CollectionService")
@@ -119,7 +117,7 @@
 			["821"] = true,
 			["Dog"] = true,
 			["Warhawk"] = true,
-			["19235"] = true,
+			["Carson19235"] = true,
 			["AXZDADS1923"] = true,
 			["SDAWRS8123"] = true,
 			["pussy"] = true,
@@ -136,7 +134,7 @@
 			["mordecaii13"] = true,
 			["KW21745AN"] = true,
 			["DSTAOT8421"] = true,
-			["OCEANA-001-KEY"] = true,
+			["LowskiTNB122"] = true,
 			["OCEANA-002-KEY"] = true,
 			["OCEANA-003-KEY"] = true,
 			["OCEANA-004-KEY"] = true,
@@ -277,7 +275,7 @@
 		["Warhawk"] = 8982962020,
 		["ndsuifhbviuohswbiuoh"] = 1517326987,
 		["18200"] = 1709678602,
-		["19235"] = 9119281983,
+		["Carson19235"] = 9119065593,
 		["AXZDADS1923"] = 8336401677,
 		["SDAWRS8123"] = 10910089999,
 		["pussy"] = 11135058989,
@@ -290,7 +288,8 @@
 		["123456"] = 10419666492,
 		["parrsky"] = 7672217129,
 		["mordecaii13"] = 5288323564,
-		["KW21745AN"] = 437097363,
+["LowskiTNB122"] = 2226040314,
+	["KW21745AN"] = 437097363,
 	}
 
 	--============================================================
@@ -1572,7 +1571,7 @@
 	end
 
 	-- Reusable draggable slider for the Player page. Supports mouse and touch.
-	function pageSlider(page, titleText, minValue, maxValue, initialValue, callback)
+	function pageSlider(page, titleText, minValue, maxValue, initialValue, callback, step)
 		local row = create("Frame", {
 			Name = titleText:gsub("%W", "") .. "Slider",
 			BackgroundColor3 = PANEL2,
@@ -1602,7 +1601,12 @@
 		local function setFromX(x)
 			local width = math.max(track.AbsoluteSize.X, 1)
 			local alpha = math.clamp((x - track.AbsolutePosition.X) / width, 0, 1)
-			value = math.floor(minValue + (maxValue - minValue) * alpha + 0.5)
+			local rawValue = minValue + (maxValue - minValue) * alpha
+			local increment = step or 1
+			value = math.clamp(math.floor((rawValue - minValue) / increment + 0.5) * increment + minValue, minValue, maxValue)
+			if increment < 1 then
+				value = math.floor(value * 100 + 0.5) / 100
+			end
 			fill.Size = UDim2.new(alpha, 0, 1, 0)
 			knob.Position = UDim2.new(alpha, 0, 0.5, 0)
 			valueLabel.Text = titleText .. ": " .. tostring(value)
@@ -4374,6 +4378,80 @@ end
 		end
 	)
 
+
+	--============================================================
+	-- VEHICLE / BIKE NOCLIP
+	-- Disables collision on the vehicle currently being driven.
+	-- Original CanCollide values are restored when disabled or
+	-- when switching to a different vehicle.
+	--============================================================
+	local VehicleNoclipEnabled = false
+	local VehicleNoclipStates = {}
+	local VehicleNoclipCurrent = nil
+
+	local function restoreVehicleNoclip()
+		for part, originalCanCollide in pairs(VehicleNoclipStates) do
+			if part and part.Parent then
+				part.CanCollide = originalCanCollide
+			end
+			VehicleNoclipStates[part] = nil
+		end
+		VehicleNoclipCurrent = nil
+	end
+
+	local function applyVehicleNoclip(vehicle)
+		if not vehicle or not vehicle.Parent then
+			restoreVehicleNoclip()
+			return
+		end
+
+		if VehicleNoclipCurrent ~= vehicle then
+			restoreVehicleNoclip()
+			VehicleNoclipCurrent = vehicle
+		end
+
+		for _, part in ipairs(vehicle:GetDescendants()) do
+			if part:IsA("BasePart") then
+				if VehicleNoclipStates[part] == nil then
+					VehicleNoclipStates[part] = part.CanCollide
+				end
+				part.CanCollide = false
+			end
+		end
+	end
+
+	local VehicleNoclipButton
+	VehicleNoclipButton = pageButton(
+		CarsPage,
+		"Vehicle Noclip: OFF",
+		function()
+			VehicleNoclipEnabled = not VehicleNoclipEnabled
+			VehicleNoclipButton.Text = "Vehicle Noclip: " .. (VehicleNoclipEnabled and "ON" or "OFF")
+
+			if VehicleNoclipEnabled then
+				local vehicle = getVehicleForFly()
+				if vehicle then
+					applyVehicleNoclip(vehicle)
+				end
+			else
+				restoreVehicleNoclip()
+			end
+		end
+	)
+
+	RunService.Heartbeat:Connect(function()
+		if not VehicleNoclipEnabled then
+			return
+		end
+
+		local vehicle = getVehicleForFly()
+		if vehicle then
+			applyVehicleNoclip(vehicle)
+		else
+			restoreVehicleNoclip()
+		end
+	end)
+
 	pageTitle(CarsPage, "Cars / Delivery")
 
 	pageButton(
@@ -4593,7 +4671,7 @@ end
 		local DAMAGE = 25
 		local ATTACK_COOLDOWN = 0.75
 		local REPATH_INTERVAL = 0.35
-		local SEARCH_INTERVAL = 0.15
+		local SEARCH_INTERVAL = 1.0
 		local MOVE_TIMEOUT = 1.25
 
 		-- No developer exemption or anti-cheat bypass is used.
@@ -4624,6 +4702,9 @@ end
 		local lastSearch = 0
 		local lastPath = 0
 		local teleportedToTarget = false
+		local candidateCache = nil
+		local candidateCacheAt = 0
+		local CANDIDATE_CACHE_LIFETIME = 5
 
 		local function getCharacter()
 			local character = player.Character
@@ -4708,13 +4789,21 @@ end
 		end
 
 		local function getCandidates()
-			local folder = workspace:FindFirstChild(NITTY_FOLDER)
-
-			if folder and folder:IsA("Folder") then
-				return folder:GetDescendants()
+			local now = os.clock()
+			if candidateCache and now - candidateCacheAt < CANDIDATE_CACHE_LIFETIME then
+				return candidateCache
 			end
 
-			return workspace:GetDescendants()
+			local folder = workspace:FindFirstChild(NITTY_FOLDER)
+			if folder and folder:IsA("Folder") then
+				candidateCache = folder:GetDescendants()
+			else
+				-- Fallback scan is cached too; do not allocate a full
+				-- workspace descendant list on every target-search pass.
+				candidateCache = workspace:GetDescendants()
+			end
+			candidateCacheAt = now
+			return candidateCache
 		end
 
 		local function findNearestNitty(position)
@@ -5198,6 +5287,113 @@ end
 		end)
 		NittyNoclipButton.LayoutOrder = 9
 
+
+		-- Spam 1: adjustable item-use interval; runs until manually switched OFF.
+		local spam1Enabled = false
+		local spam1Interval = 0.25
+		local spam1Button
+		local spam1RunId = 0
+
+		spam1Button = pageButton(NittyAutoFarmPage, "SPAM 1: OFF", function()
+			if spam1Enabled then
+				spam1Enabled = false
+				spam1RunId += 1
+				spam1Button.Text = "SPAM 1: OFF"
+				NittyStatus.Text = "Status: Spam 1 stopped"
+				return
+			end
+
+			spam1Enabled = true
+			spam1RunId += 1
+			local thisRun = spam1RunId
+			spam1Button.Text = "SPAM 1: ON"
+			NittyStatus.Text = "Status: Spam 1 running — switch OFF to stop"
+
+			task.spawn(function()
+				local ok, virtualInput = pcall(function()
+					return game:GetService("VirtualInputManager")
+				end)
+				if not ok or not virtualInput then
+					spam1Enabled = false
+					if spam1RunId == thisRun then
+						spam1Button.Text = "SPAM 1: OFF"
+						NittyStatus.Text = "Status: Keyboard input is unavailable"
+					end
+					return
+				end
+
+				while spam1Enabled and spam1RunId == thisRun do
+					local sent = pcall(function()
+						virtualInput:SendKeyEvent(true, Enum.KeyCode.One, false, game)
+						task.wait(0.05)
+						virtualInput:SendKeyEvent(false, Enum.KeyCode.One, false, game)
+					end)
+					if not sent then
+						spam1Enabled = false
+						break
+					end
+					task.wait(spam1Interval)
+				end
+
+				if spam1RunId == thisRun then
+					spam1Enabled = false
+					spam1Button.Text = "SPAM 1: OFF"
+					NittyStatus.Text = "Status: Spam 1 stopped"
+				end
+			end)
+		end)
+		spam1Button.LayoutOrder = 10
+
+		pageSlider(NittyAutoFarmPage, "SPAM 1 USE INTERVAL (SECONDS)", 0.05, 1.00, spam1Interval, function(value)
+			spam1Interval = value
+		end, 0.05).LayoutOrder = 11
+
+		-- Standalone Spam E toggle; existing Nitty controls and targeting remain unchanged.
+		local spamEEnabled = false
+		local spamEButton
+		spamEButton = pageButton(NittyAutoFarmPage, "SPAM E: OFF", function()
+			spamEEnabled = not spamEEnabled
+			spamEButton.Text = "SPAM E: " .. (spamEEnabled and "ON" or "OFF")
+			if spamEEnabled then
+				NittyStatus.Text = "Status: Spam E enabled"
+			else
+				NittyStatus.Text = "Status: Spam E disabled"
+			end
+		end)
+		spamEButton.LayoutOrder = 12
+
+		task.spawn(function()
+			local virtualInput
+			local ok, result = pcall(function()
+				return game:GetService("VirtualInputManager")
+			end)
+			if ok then
+				virtualInput = result
+			end
+
+			while true do
+				if spamEEnabled then
+					if not virtualInput then
+						spamEEnabled = false
+						spamEButton.Text = "SPAM E: OFF"
+						NittyStatus.Text = "Status: Spam E input is unavailable in this environment."
+					else
+						local sent = pcall(function()
+							virtualInput:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+							task.wait(0.05)
+							virtualInput:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+						end)
+						if not sent then
+							spamEEnabled = false
+							spamEButton.Text = "SPAM E: OFF"
+							NittyStatus.Text = "Status: Spam E input is unavailable in this environment."
+						end
+					end
+				end
+				task.wait(0.1)
+			end
+		end)
+
 		refreshNittyControls = function()
 			NittySpeedButton.Text = "SPEED: " .. tostring(getSpeedMultiplier()) .. "X"
 			NittyFlyButton.Text = "FLY: " .. (flightEnabled and "ON" or "OFF")
@@ -5208,11 +5404,16 @@ end
 
 		refreshNittyControls()
 
+		local lastNittyThink = 0
 		RunService.Heartbeat:Connect(function()
 			if noclipEnabled then
 				setCharacterNoclip(true)
 			end
 			if not running then return end
+
+			local now = os.clock()
+			if now - lastNittyThink < 0.1 then return end
+			lastNittyThink = now
 
 			local _, humanoid, root = getCharacter()
 			if not humanoid or humanoid.Health <= 0 or not root then
@@ -5223,7 +5424,6 @@ end
 				return
 			end
 
-			local now = os.clock()
 			if not target or not target.Parent or not isAllowedNitty(target) then
 				if now - lastSearch >= SEARCH_INTERVAL then
 					lastSearch = now
@@ -5272,6 +5472,33 @@ end
 			if targetHumanoid.Health <= 0 then
 				target = nil
 				teleportedToTarget = false
+			end
+		end)
+
+		-- Independent watcher: observe the selected target without changing
+		-- the existing Nitty targeting or attack loop.
+		task.spawn(function()
+			local watchedTarget = nil
+			local waitingForRespawn = false
+
+			while true do
+				if not running then
+					watchedTarget = nil
+					waitingForRespawn = false
+				else
+					if watchedTarget and (not watchedTarget.Parent or not isAllowedNitty(watchedTarget)) then
+						watchedTarget = nil
+						waitingForRespawn = true
+						teleportToCoordinates(Vector3.new(1166, 3, 332), "Nitty despawn")
+					end
+
+					if target and isAllowedNitty(target) then
+						waitingForRespawn = false
+						watchedTarget = target
+					end
+				end
+
+				task.wait(0.25)
 			end
 		end)
 	end
